@@ -61,9 +61,18 @@ VitePress 1.xが指定するVite 5系の開発サーバーとesbuildの脆弱性
    - デプロイコマンド: `npx wrangler deploy`(リポジトリの `wrangler.jsonc` が配信対象 `.vitepress/dist` を指定している)。wrangler は `package.json` の devDependencies にあり、`npx` は `package-lock.json` で固定した版を実行する
    - Node.js: リポジトリの `.nvmrc` を使う。既存のビルド環境変数 `NODE_VERSION` がある場合は削除し、ファイルの指定にそろえる
 4. Custom domains で取得したドメインを割り当てる(同じ Cloudflare アカウント内なので DNS は自動設定)
-5. 以後、main へ push するたびに自動デプロイされる
+5. ドメインの SSL/TLS → Edge Certificates で [Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/) を有効にする(有効にしないと、`http://` でのアクセスが `https://` へ転送されず、HTTPのまま応答する)
+6. 以後、main へ push するたびに自動デプロイされる
 
 各ページの最終更新日(本文・sitemap・JSON-LD)は、ファイルごとの git の最終コミット日時から作る。Cloudflare のビルドは浅いクローンで行われるため、`npm run build` は Workers Builds 上(環境変数 `WORKERS_CI` が設定される)でだけ全履歴を取得してからビルドする(`scripts/fetch-git-history.mjs`)。取得に失敗してもビルドは続くが、全ページの日付がビルド対象コミットの日時になる。
+
+### 応答ヘッダー
+
+ブラウザーの保護機能を有効にする応答ヘッダー(`X-Content-Type-Options` など)は、`public/_headers` で全パスに付ける。付けていないヘッダーとその理由は、同じファイルのコメントに書いている。このファイルはビルドで `.vitepress/dist` へコピーされ、Cloudflare が[ヘッダーの規則として読み込む](https://developers.cloudflare.com/workers/static-assets/headers/)(ファイル自体は配信されない)。
+
+`npm run dev` と `npm run preview` の応答には、このファイルのヘッダーが付かない。変更したときは、`npm run build` の後に `npx wrangler dev` を実行し、表示されたURLに対して `curl -s -o /dev/null -D - <URL>` を実行して、ページ・存在しないパス・画像の応答にヘッダーが付くことを確かめる(`wrangler dev` は手元で配信するだけで、Cloudflareへのログインも要らない)。
+
+`Strict-Transport-Security` は、ブラウザーがHTTPSの応答で受け取ったときだけ使う([RFC 6797 8.1節](https://www.rfc-editor.org/rfc/rfc6797#section-8.1))。HTTPでアクセスした利用者をHTTPSへ移すには、上記の Always Use HTTPS が必要になる。
 
 ## 2. Google Analytics(GA4)
 
