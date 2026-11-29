@@ -68,7 +68,7 @@ VitePress 1.xが指定するVite 5系の開発サーバーとesbuildの脆弱性
 
 ### 応答ヘッダー
 
-ブラウザーの保護機能を有効にする応答ヘッダー(`X-Frame-Options` など)は、`public/_headers` で全パスに付ける。このファイルはビルドで `.vitepress/dist` へコピーされ、Cloudflare が[ヘッダーの規則として読み込む](https://developers.cloudflare.com/workers/static-assets/headers/)(ファイル自体は配信されない)。
+ブラウザーの保護機能を有効にする応答ヘッダー(`X-Content-Type-Options` など)は、`public/_headers` で全パスに付ける。付けていないヘッダーとその理由は、同じファイルのコメントに書いている。このファイルはビルドで `.vitepress/dist` へコピーされ、Cloudflare が[ヘッダーの規則として読み込む](https://developers.cloudflare.com/workers/static-assets/headers/)(ファイル自体は配信されない)。
 
 `npm run dev` と `npm run preview` の応答には、このファイルのヘッダーが付かない。変更したときは、`npm run build` の後に `npx wrangler dev` を実行し、表示されたURLに対して `curl -s -o /dev/null -D - <URL>` を実行して、ページ・存在しないパス・画像の応答にヘッダーが付くことを確かめる(`wrangler dev` は手元で配信するだけで、Cloudflareへのログインも要らない)。
 

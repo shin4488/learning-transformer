@@ -1,9 +1,7 @@
 # Cloudflare(Workers Static Assets)が静的ファイルの応答に付けるヘッダー。
-# Content-Security-Policy は、このサイトをほかのページの枠内に表示させない frame-ancestors だけを指定する。
-# 読み込むスクリプトなどを制限する指定は付けない。AdSense が対応するのは応答ごとに変わるnonceを使う形だけで、静的ファイルの配信ではその値を付けられない。
+# 枠内表示を制限するヘッダー(X-Frame-Options と Content-Security-Policy の frame-ancestors)は付けない。AdSense の管理画面の自動広告のプレビューがこのサイトを枠内に表示する作りの場合に、表示できなくなる。
+# Content-Security-Policy で読み込むスクリプトなどを制限する指定も付けない。AdSense が対応するのは応答ごとに変わるnonceを使う形だけで、静的ファイルの配信ではその値を付けられない。
 /*
   X-Content-Type-Options: nosniff
-  X-Frame-Options: DENY
-  Content-Security-Policy: frame-ancestors 'none'
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000
