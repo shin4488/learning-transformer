@@ -16,7 +16,8 @@
     "@mdit/plugin-mathjax": "1.2.3",
     "@types/node": "^24.19.2",
     "mermaid": "^12.2.0",
-    "vitepress": "^1.6.3"
+    "vitepress": "^1.6.3",
+    "wrangler": "4.166.0"
   },
   "overrides": {
     "vite": "6.4.5"
