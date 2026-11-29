@@ -225,6 +225,12 @@ export default defineConfig({
     darkModeSwitchLabel: 'テーマ',
     sidebarMenuLabel: '目次',
     returnToTopLabel: 'ページ上部へ',
+    notFound: {
+      title: 'ページが見つかりません',
+      quote: 'URLが間違っているか、ページが移動・削除された可能性があります。',
+      linkLabel: 'ホームへ戻る',
+      linkText: 'ホームへ戻る',
+    },
     search: {
       provider: 'local',
       options: {
