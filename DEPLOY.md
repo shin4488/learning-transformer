@@ -48,13 +48,17 @@ Mermaid 12は `.vitepress/mermaid.mjs` と `.vitepress/theme/MermaidDiagram.vue`
 
 VitePress 1.xが指定するVite 5系の開発サーバーとesbuildの脆弱性を避けるため、`package.json` の `overrides` でVite 6系を使う。Vite 6系はVitePress 1.xが指定する依存範囲の外にあるため、VitePressを更新するときはこの `overrides` が必要かを見直す。
 
+### wranglerのバージョン
+
+デプロイに使うwranglerは、Cloudflareの認証情報を持つビルド環境で動く。その時点の最新版が実行されないよう、`package.json` で版を指定し、`package-lock.json` で依存を含めて固定する。更新はDependabotのnpmのPRで行う。更新したときは、`npm run build` の後に `npx wrangler deploy --dry-run` を実行し、`wrangler.jsonc` と配信対象を読めることを確かめる(`--dry-run` はアップロードせず、Cloudflareへのログインも要らない)。
+
 ## 1. 独自ドメイン + Cloudflare
 
 1. [Cloudflare](https://dash.cloudflare.com/) にアカウント作成 → 「ドメイン登録」からドメインを取得(原価販売。.com で年約$11)
 2. Cloudflare ダッシュボード → Workers & Pages → 作成 → Git に接続 で `shin4488/learning-transformer` を接続
 3. ビルド設定:
    - ビルドコマンド: `npm run build`
-   - デプロイコマンド: `npx wrangler deploy`(リポジトリの `wrangler.jsonc` が配信対象 `.vitepress/dist` を指定している)
+   - デプロイコマンド: `npx wrangler deploy`(リポジトリの `wrangler.jsonc` が配信対象 `.vitepress/dist` を指定している)。wrangler は `package.json` の devDependencies にあり、`npx` は `package-lock.json` で固定した版を実行する
    - Node.js: リポジトリの `.nvmrc` を使う。既存のビルド環境変数 `NODE_VERSION` がある場合は削除し、ファイルの指定にそろえる
 4. Custom domains で取得したドメインを割り当てる(同じ Cloudflare アカウント内なので DNS は自動設定)
 5. 以後、main へ push するたびに自動デプロイされる
