@@ -1,4 +1,4 @@
-import { createMathjaxInstance, mathjax } from '@mdit/plugin-mathjax'
+import { createMathjaxInstance, mathjax } from '@mdit/plugin-mathjax/async'
 import { MathJaxTexFont } from '@mathjax/mathjax-tex-font/js/svg.js'
 
 // Keep the source readable on GitHub while handing ordinary dollar-delimited TeX to the Markdown renderer.
