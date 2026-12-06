@@ -7,11 +7,11 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
-  # npm 依存(VitePress等)の更新。通知が多くなりすぎないよう月1回・まとめてPR
+  # npm 依存(VitePress等)の更新。main へのマージごとにデプロイされるため、週1回・まとめてPR
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
     cooldown:
       default-days: 7
     ignore:
