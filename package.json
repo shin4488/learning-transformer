@@ -14,10 +14,10 @@
   "devDependencies": {
     "@mathjax/mathjax-tex-font": "4.1.3",
     "@mdit/plugin-mathjax": "2.1.1",
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "mermaid": "^12.4.1",
     "vitepress": "^1.6.3",
-    "wrangler": "4.171.0"
+    "wrangler": "4.173.1"
   },
   "overrides": {
     "vite": "6.4.5"
