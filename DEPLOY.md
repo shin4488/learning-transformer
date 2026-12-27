@@ -40,9 +40,35 @@ MathJax 4の公式依存経路から、修正版のxmldomを取り込む。解�
 
 ### Mermaidの描画
 
-Mermaid 12は `.vitepress/mermaid.mjs` と `.vitepress/theme/MermaidDiagram.vue` から公式の `render` APIで描画する。古い `vitepress-plugin-mermaid` はMermaid 12と互換性がないため使用しない。本文のMermaidフェンスはGitHubで読める形を維持する。
+図は `.vitepress/mermaid.mjs` と `.vitepress/theme/MermaidDiagram.vue` から、Mermaid公式の `render` APIで描画する。`vitepress-plugin-mermaid` は今のMermaidと互換性がないため使用しない。本文のMermaidフェンスはGitHubで読める形を維持する。
 
-従来の配置・見た目を維持するため、Dagre配置とclassic表示を明示する。描画はブラウザーで行い、ダークモード変更時に再描画する。Mermaidの設定は描画ごとに直列に適用し、HTMLやリンクの安全性はstrict設定で保つ。依存更新時は `npm test` とビルドに加え、フロー図・xychartの表示、画面遷移、テーマ切り替えをブラウザーで確認する。
+配色と配置はMermaidの既定に従う。描画はブラウザーで行い、ダークモード変更時に再描画する。Mermaidの設定は描画ごとに直列に適用し、HTMLやリンクの安全性はstrict設定で保つ。依存更新時は `npm test` とビルドに加え、フロー図・xychartの表示、画面遷移、テーマ切り替えをブラウザーで確認する。
+
+#### 書き出し済みの図
+
+第5章のネットワークの図は、1本の線が重み1個に対応することを示す。Mermaid 13の配置では線が重なって1本ずつ追えないため、サイトではMermaid 12.4.1で書き出したSVGを表示する。GitHubでは本文のMermaidがそのまま表示される。
+
+`.vitepress/theme/drawings/` に、元のMermaid(`neural-network.mmd`)と、ライト用・ダーク用のSVGを置く。本文の図が `neural-network.mmd` と1文字でも違うと、サイトの図は今のMermaidでの描画に変わり、`npm test` が失敗する。図を直すときは、次の手順で書き出し直す。
+
+1. 本文のMermaidフェンスの中身を、`neural-network.mmd` にそのまま写す。
+2. `npm run dev` で開いたページの開発者ツールのコンソールで、次を実行する。
+3. ダウンロードされた2つのSVGで、`.vitepress/theme/drawings/` のファイルを置き換える。
+
+```js
+const name = 'neural-network'
+const source = await (await fetch(`/.vitepress/theme/drawings/${name}.mmd`)).text()
+const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.esm.min.mjs')
+for (const theme of ['default', 'dark']) {
+  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', layout: 'dagre', look: 'classic', theme })
+  const { svg } = await mermaid.render(name, source)
+  // 書き出した環境よりフォントの幅が広い端末でも、文字が欠けないようにする
+  const drawing = svg.replace('<style>', `<style>#${name} foreignObject{overflow:visible;}`)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([drawing], { type: 'image/svg+xml' }))
+  link.download = `${name}.${theme}.svg`
+  link.click()
+}
+```
 
 ### Viteのバージョン
 

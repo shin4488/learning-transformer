@@ -1,4 +1,5 @@
 import { defineConfig, type HeadConfig } from 'vitepress'
+import { savedDrawings } from './drawings.mjs'
 import { mermaidMarkdown } from './mermaid.mjs'
 import { mathjax, mathjaxInstance, mathjaxStyle, normalizeGithubMath } from './math.mjs'
 import type { LanguageRegistration } from 'shiki'
@@ -138,7 +139,7 @@ export default defineConfig({
     ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon.png' }],
     ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
     ['meta', { name: 'theme-color', content: '#f0b429' }],
-    // Mermaid はノード内ラベルの寸法を body 直下(line-height: 24px)で計測してから SVG を記事内に挿入する。
+    // 書き出し済みの図(theme/drawings)のノード内ラベルは HTML で、body 直下(line-height: 24px)で計測した寸法で書き出している。
     // 記事内では .vp-doc p { line-height: 28px } が適用されるため、ラベルが計測時より縦に伸び、ノードの枠からはみ出して文字が切れる。
     // 計測時と同じ値(body から継承した 24px)に揃えて、ずれをなくす。
     ['style', {}, '.vp-doc .mermaid p { line-height: inherit; }'],
@@ -251,7 +252,7 @@ export default defineConfig({
     languages: [mathLanguage],
     config: (md) => {
       md.use(mathjax, mathjaxInstance)
-      md.use(mermaidMarkdown)
+      md.use(mermaidMarkdown, savedDrawings())
     },
   },
   vite: {

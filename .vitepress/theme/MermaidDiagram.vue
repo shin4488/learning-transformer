@@ -3,7 +3,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import { renderMermaid } from '../mermaid.mjs'
 
-const props = defineProps({ graph: { type: String, required: true } })
+const props = defineProps({
+  graph: { type: String, required: true },
+  drawing: { type: String, default: undefined },
+})
+const drawings = import.meta.glob('./drawings/*.svg', { query: '?raw', import: 'default' })
 const { isDark } = useData()
 const source = computed(() => decodeURIComponent(props.graph))
 const theme = computed(() => isDark.value ? 'dark' : 'default')
@@ -16,8 +20,10 @@ async function draw() {
   const current = ++revision
   failed.value = false
   try {
-    const result = await renderMermaid(source.value, theme.value)
-    if (current === revision) svg.value = result.svg
+    const drawn = props.drawing
+      ? await drawings[`./drawings/${props.drawing}.${theme.value}.svg`]()
+      : (await renderMermaid(source.value, theme.value)).svg
+    if (current === revision) svg.value = drawn
   } catch {
     if (current === revision) {
       svg.value = ''
