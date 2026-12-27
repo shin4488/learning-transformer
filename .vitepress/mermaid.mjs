@@ -1,5 +1,6 @@
 // Keep authored diagrams usable on GitHub; only the site's fence renderer changes.
-export function mermaidMarkdown(md) {
+// `drawings` maps the source of a diagram to the name of the saved drawing that the site shows for it.
+export function mermaidMarkdown(md, drawings = new Map()) {
   const fallback = md.renderer.rules.fence
   md.renderer.rules.fence = (tokens, index, options, env, self) => {
     const token = tokens[index]
@@ -7,7 +8,8 @@ export function mermaidMarkdown(md) {
       return fallback(tokens, index, options, env, self)
     }
     const graph = encodeURIComponent(token.content).replace(/'/g, '%27')
-    return `<MermaidDiagram graph="${graph}" />\n`
+    const drawing = drawings.get(token.content)
+    return `<MermaidDiagram graph="${graph}"${drawing ? ` drawing="${drawing}"` : ''} />\n`
   }
 }
 
@@ -24,8 +26,6 @@ export function createMermaidRenderer(load = () => import('mermaid')) {
         securityLevel: 'strict',
         // Without this, a failed render() leaves Mermaid's error graphic in a temporary element under document.body. render() rejects with or without it.
         suppressErrorRendering: true,
-        layout: 'dagre',
-        look: 'classic',
         theme,
         // The light theme's xychart palette starts with near-white colors, which leave lines and bars almost invisible on the white chart background.
         ...(theme === 'default' ? { themeVariables: { xyChart: { plotColorPalette: '#1f6feb,#e36209,#1a7f37,#cf222e,#57606a' } } } : {}),

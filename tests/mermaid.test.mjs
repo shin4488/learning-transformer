@@ -4,6 +4,7 @@ import test from 'node:test'
 import { createMarkdownRenderer } from 'vitepress'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
+import { savedDrawings } from '../.vitepress/drawings.mjs'
 import { createMermaidRenderer, mermaidMarkdown } from '../.vitepress/mermaid.mjs'
 
 const otherFences = [
@@ -15,7 +16,7 @@ const withoutMermaid = new Map()
 const md = await createMarkdownRenderer(process.cwd(), {
   config: (renderer) => {
     for (const [, fence] of otherFences) withoutMermaid.set(fence, renderer.render(fence))
-    renderer.use(mermaidMarkdown)
+    renderer.use(mermaidMarkdown, savedDrawings())
   },
 })
 
@@ -111,18 +112,27 @@ test('a malformed diagram does not prevent subsequent diagrams from rendering', 
   assert.equal((await valid).svg, '<svg>valid</svg>')
 })
 
-// The most series any xychart in the book draws, counted from the chapter sources.
-async function seriesPerChart() {
-  const chapters = (await readdir(process.cwd())).filter(name => /^\d{2}-.*\.md$/.test(name))
-  let most = 0
-  for (const chapter of chapters) {
-    const source = await readFile(chapter, 'utf8')
-    for (const [, chart] of source.matchAll(/```mermaid\nxychart-beta\n([\s\S]*?)```/g)) {
-      most = Math.max(most, chart.match(/^\s*(?:line|bar)\b/gm)?.length ?? 0)
-    }
-  }
-  return most
+// Every Mermaid diagram in the pages of the site, as [file, source].
+async function bookDiagrams() {
+  const files = (await readdir(process.cwd())).filter(name => /^(?:README|\d{2}-.*)\.md$/.test(name))
+  const pages = await Promise.all(files.map(async file => [file, await readFile(file, 'utf8')]))
+  return pages.flatMap(([file, page]) => [...page.matchAll(/^```mermaid\n([\s\S]*?)^```/gm)].map(([, source]) => [file, source]))
 }
+
+// The figure's point is that every line stands for one weight, so it must not change to a layout that merges the lines.
+test('shows the saved drawing for the network figure of chapter 5, in both themes', async () => {
+  const drawn = []
+  for (const [file, source] of await bookDiagrams()) {
+    const { diagrams: [{ attrs }] } = await renderPage(md.render('```mermaid\n' + source + '```'))
+    if (attrs.drawing) drawn.push([file, attrs.drawing])
+  }
+  assert.deepEqual(drawn, [['05-neural-networks.md', 'neural-network']], 'If the figure in the chapter has changed, export its drawing again (see DEPLOY.md)')
+  for (const theme of ['default', 'dark']) {
+    const svg = await readFile(`.vitepress/theme/drawings/neural-network.${theme}.svg`, 'utf8')
+    for (const label of ['x1', 'x2', 'x3', 'h1', 'h2', 'h3', 'h4', 'y1', 'y2', 'y3']) assert.ok(svg.includes(`>${label}<`), `${theme}: ${label}`)
+    assert.equal(svg.match(/marker-end=/g).length, 24, `${theme}: one line per weight`)
+  }
+})
 
 // WCAG relative luminance and contrast ratio. Graphical objects need 3:1 against adjacent colors (WCAG 2.1, 1.4.11).
 function contrast(a, b) {
@@ -138,19 +148,23 @@ function contrast(a, b) {
 }
 
 test('draws every series of the book\'s xy charts in a color that stands out from the chart background in both themes', async () => {
-  const series = await seriesPerChart()
-  assert.ok(series >= 1)
-  // Read the colors the real Mermaid resolves for each render. Drawing itself needs a browser, so it is skipped.
+  const charts = (await bookDiagrams()).filter(([, source]) => source.startsWith('xychart-beta'))
+  assert.ok(charts.length >= 1)
   const { default: mermaid } = await import('mermaid')
   const render = createMermaidRenderer(async () => ({ default: {
-    initialize: (config) => mermaid.initialize(config),
-    async render() { return mermaid.mermaidAPI.getConfig().themeVariables.xyChart },
+    // Write colors as plain values instead of CSS variables, so that they can be read from the SVG.
+    initialize: (config) => mermaid.initialize({ ...config, output: { cssVariables: false } }),
+    render: (id, source) => mermaid.render(id, source),
   } }))
   // Ending with the light theme again covers a theme change after a dark render.
   for (const theme of ['default', 'dark', 'default']) {
-    const { backgroundColor, plotColorPalette } = await render('xychart-beta', theme)
-    for (const color of plotColorPalette.split(',').slice(0, series)) {
-      assert.ok(contrast(color, backgroundColor) >= 3, `${theme}: ${color} on ${backgroundColor}`)
+    for (const [file, source] of charts) {
+      const { svg } = await render(source, theme)
+      const background = svg.match(/<rect[^>]* class="background" fill="([^"]+)"/)[1]
+      const colors = [...svg.matchAll(/<g class="(line|bar)-plot-\d+"[^>]*><(?:path|rect)[^>]*>/g)]
+        .map(([mark, kind]) => mark.match(kind === 'line' ? / stroke="([^"]+)"/ : / fill="([^"]+)"/)[1])
+      assert.equal(colors.length, source.match(/^\s*(?:line|bar)\b/gm).length, `${file}: every series is drawn`)
+      for (const color of colors) assert.ok(contrast(color, background) >= 3, `${file}, ${theme}: ${color} on ${background}`)
     }
   }
 })
